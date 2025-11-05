@@ -1,0 +1,15 @@
+.alertImage {
+    width: 58px;
+    height: 56px;
+    padding: 10px;
+    background-color: rgba(166, 139, 110, 0.2);
+    border-radius: 50px;
+}
+
+.alertImageInfo {
+    width: 58px;
+    height: 56px;
+    padding: 10px;
+    background-color: rgba(160, 105, 38, 0.3);
+    border-radius: 50px;
+}

@@ -1,0 +1,69 @@
+{
+  "name": "vs-diamond-wdms",
+  "version": "0.1.0",
+  "private": true,
+  "dependencies": {
+    "@date-io/date-fns": "^3.2.1",
+    "@emotion/react": "^11.14.0",
+    "@emotion/styled": "^11.14.1",
+    "@mui/icons-material": "^7.3.4",
+    "@mui/material": "^7.3.4",
+    "@mui/styled-engine-sc": "^7.3.1",
+    "@mui/x-date-pickers": "^8.14.0",
+    "@sendgrid/mail": "^8.1.6",
+    "cors": "^2.8.5",
+    "cra-template": "1.2.0",
+    "date-fns": "^4.1.0",
+    "dayjs": "^1.11.18",
+    "firebase": "^11.9.0",
+    "firebase-admin": "^13.5.0",
+    "framer-motion": "^12.23.24",
+    "powerbi-client": "^2.23.1",
+    "react": "^19.0.0",
+    "react-calendar": "^5.1.0",
+    "react-calendars": "^1.2.0",
+    "react-calendly": "^4.4.0",
+    "react-datepicker": "^8.4.0",
+    "react-dom": "^19.0.0",
+    "react-icons": "^5.5.0",
+    "react-modal": "^3.16.3",
+    "react-router-dom": "^7.7.1",
+    "react-scripts": "^5.0.1",
+    "react-select": "^5.10.2",
+    "recharts": "^3.1.0",
+    "styled-components": "^6.1.19"
+  },
+  "scripts": {
+    "start": "npm run kill-ports && concurrently \"npm run start:react\" \"npm run start:email-server\"",
+    "kill-ports": "kill-port 3000 3001",
+    "start:react": "react-scripts start",
+    "start:email-server": "node backend/emailServer.js",
+    "build": "react-scripts build",
+    "test": "react-scripts test",
+    "eject": "react-scripts eject"
+  },
+  "eslintConfig": {
+    "extends": [
+      "react-app",
+      "react-app/jest"
+    ]
+  },
+  "browserslist": {
+    "production": [
+      ">0.2%",
+      "not dead",
+      "not op_mini all"
+    ],
+    "development": [
+      "last 1 chrome version",
+      "last 1 firefox version",
+      "last 1 safari version"
+    ]
+  },
+  "devDependencies": {
+    "@types/react-dom": "^19.1.7",
+    "concurrently": "^9.1.0",
+    "jsdoc": "^4.0.4",
+    "kill-port": "^2.0.1"
+  }
+}

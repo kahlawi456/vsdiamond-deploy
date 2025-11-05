@@ -1,0 +1,99 @@
+/* === removing default button style ===*/
+.button {
+  margin: 0;
+  height: auto;
+  background: transparent;
+  padding: 0;
+  border: none;
+  cursor: pointer;
+}
+
+/* button styling */
+.button {
+  --animation-color: #C29E38;
+  --fs-size: 24px;
+  letter-spacing: 3px;
+  text-decoration: none;
+  font-size: var(--fs-size);
+  font-family: "inter";
+  position: relative;
+  text-transform: uppercase;
+  /* color: transparent; */
+  -webkit-text-stroke: 1px var(--text-stroke-color);
+}
+.actual-text{
+    color: "#FEFEFE"
+}
+/* this is the text, when you hover on button */
+.hover-text {
+  position: absolute;
+  box-sizing: border-box;
+  content: attr(data-text);
+  color: var(--animation-color);
+  width: 0%;
+  inset: 0;
+  font-weight: var(--font-weight);
+  border-right: var(--border-right) solid var(--animation-color);
+  overflow: hidden;
+  transition: 0.5s ease;
+  /* transition: 0.5s cubic-bezier(0.1, 0.7, 0.3, 0.1); */
+  /* -webkit-text-stroke: 1px var(--animation-color); */
+}
+/* hover */
+.button:hover .hover-text {
+  width: 100%;
+  /* filter: drop-shadow(0 0 23px var(--animation-color)); */
+}
+
+/* === removing default button style ===*/
+.button1 {
+  margin: 0;
+  height: auto;
+  background: transparent;
+  padding: 0;
+  border: none;
+  /* cursor: pointer; */
+}
+
+/* button styling */
+.button1 {
+  --text-stroke-color: "#FEFEFE";
+  --animation-color: #C29E38;
+  --fs-size: 24px;
+  --font-weight: 600;
+  letter-spacing: 3px;
+  text-decoration: none;
+  font-size: var(--fs-size);
+  font-family: "inter";
+  position: relative;
+  text-transform: uppercase;
+  color: transparent;
+  -webkit-text-stroke: 1px var(--text-stroke-color);
+}
+
+/* === removing default button style ===*/
+.button2 {
+  margin: 0;
+  height: auto;
+  background: transparent;
+  padding: 0;
+  border: none;
+  /* cursor: pointer; */
+}
+
+/* button styling */
+.button2 {
+  --text-stroke-color: "#FEFEFE";
+  --animation-color: #C29E38;
+  --fs-size: 17px;
+  --font-weight: 300;
+  letter-spacing: 3px;
+  text-decoration: none;
+  font-size: var(--fs-size);
+  font-family: "inter";
+  position: relative;
+  font-weight: 300;
+  text-transform: uppercase;
+  color: transparent;
+  -webkit-text-stroke: 1px var(--text-stroke-color);
+}

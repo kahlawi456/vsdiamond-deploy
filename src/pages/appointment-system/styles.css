@@ -1,0 +1,86 @@
+.home {
+    width: 40px;
+    height: 40px;
+    margin: 10px;
+    /* border: 1px solid aqua; */
+}
+
+.css-1llp0v4-MuiTypography-root {
+    display: none !important;
+}
+
+.css-9kqfv6-MuiTypography-root {
+    display: none !important;
+}
+
+.css-llfbwv-MuiButtonBase-root-MuiButton-root {
+    display: none !important;
+}
+
+.css-cgdlq6-MuiTypography-root-MuiDatePickerToolbar-title {
+    display: none !important;
+}
+
+.Mui-selected, 
+.css-1u23akw-MuiButtonBase-root-MuiPickersDay-root.Mui-selected {
+    background-color: #2E2D2D !important;
+    color: #FEFEFE !important;
+    border: none !important;
+    padding-top: 2px !important;
+}
+
+.css-1u23akw-MuiButtonBase-root-MuiPickersDay-root,
+.MuiPickersDay-root {
+    border-radius: 10px !important;
+    padding-top: 2px !important;
+}
+
+.css-1u23akw-MuiButtonBase-root-MuiPickersDay-root:hover,
+.MuiPickersDay-root:hover {
+    background-color: rgba(46, 45, 45, 0.5) !important;
+    border-radius: 10px !important;
+    border: none !important;
+    padding-top: 2px !important;
+}
+
+.MuiPickersDay-today, 
+.css-1u23akw-MuiButtonBase-root-MuiPickersDay-root.MuiPickersDay-today {
+    border-radius: 10px !important;
+    background-color: rgba(89, 84, 74, 0.4) !important;
+    border: none !important;
+    color: #2C251E !important;
+}
+
+.MuiPickersDay-today:hover, 
+.css-1u23akw-MuiButtonBase-root-MuiPickersDay-root.MuiPickersDay-today:hover {
+    background-color: rgba(89, 84, 74, 0.5) !important;
+    border-radius: 10px !important;
+    border: none !important;
+    padding-top: 2px !important;
+}
+
+.css-5wchs2-MuiDateCalendar-root {
+    max-height: 350px !important;
+}
+
+.css-1nxbkmn-MuiPickersCalendarHeader-root {
+    border-radius: 10px !important;
+    background-color: #C5A572 !important;
+    color: #FEFEFE !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+}
+
+.css-cgdlq6-MuiTypography-root-MuiDatePickerToolbar-title {
+    flex: 1 1 auto !important;
+    text-align: center !important;
+}
+
+.css-14yom7c-MuiSvgIcon-root-MuiPickersCalendarHeader-switchViewIcon {
+    color: #FEFEFE !important;
+}
+
+.css-1ckov0h-MuiSvgIcon-root {
+    color: #FEFEFE !important;
+}

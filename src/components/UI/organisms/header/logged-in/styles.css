@@ -1,0 +1,26 @@
+
+.hamburger-logged-in {
+  cursor: pointer;
+}
+
+.hamburger-logged-in input {
+  display: none;
+}
+
+.hamburger-logged-in svg {
+  /* The size of the SVG defines the overall size */
+  height: 3em;
+}
+
+.line-logged-in {
+  fill: none;
+  stroke: #2E2D2D;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
+.line-top-bottom-logged-in  {
+  stroke-dasharray: 12 63;
+}
+

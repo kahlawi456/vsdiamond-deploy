@@ -1,0 +1,21 @@
+.buttonActive::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    bottom: 0%;
+    height: 3px;
+    width: 0;
+    background-color: rgba(46, 45, 45, 0.5);
+}
+
+.buttonActive:hover::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    bottom: 0%;
+    height: 3px;
+    width: 100%;
+    border-radius: 10px;
+    background-color: rgba(46, 45, 45, 0.5);
+    transition: 0.2s ease-in;
+}

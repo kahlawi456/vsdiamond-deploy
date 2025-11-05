@@ -1,0 +1,2567 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>JSDoc: Source: Dashboard.js</title>
+
+    <script src="scripts/prettify/prettify.js"> </script>
+    <script src="scripts/prettify/lang-css.js"> </script>
+    <!--[if lt IE 9]>
+      <script src="//html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+    <![endif]-->
+    <link type="text/css" rel="stylesheet" href="styles/prettify-tomorrow.css">
+    <link type="text/css" rel="stylesheet" href="styles/jsdoc-default.css">
+</head>
+
+<body>
+
+<div id="main">
+
+    <h1 class="page-title">Source: Dashboard.js</h1>
+
+    
+
+
+
+    
+    <section>
+        <article>
+            <pre class="prettyprint source linenums"><code>/*
+-------------------------------------------------------------------------------------
+Authors         : Alinsonorin, John Myl B., Awi, Joseph Kahl L., Gozon, Daniel Allan
+Date Created    : April 30, 2025
+Folder          : src/components/homepage
+File            : Homepage.tsx
+Description     : 
+    This component allows the user to access the homepage of the web app.
+Copyright © 2025. All rights reserved.
+-------------------------------------------------------------------------------------
+*/
+
+
+
+// Import React Systems
+import { useState, useEffect } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import Modal from "react-modal";
+
+// Import Firebase Systems
+import { db } from "../../backend/firebaseConfig";
+import {  getAuth,
+          signOut,
+          onAuthStateChanged } from "firebase/auth";
+import {  doc,
+          getDoc,
+          collection,
+          updateDoc, 
+          onSnapshot, } from "firebase/firestore";
+
+// Import Customized Components
+import {  markNotificationAsRead,
+          deleteNotification,
+          addNotification } from "../../components/NotifyComp";
+import SplashScreen from "../../components/UI/atoms/splash/SplashScreen"
+import ButtonComp from "../../components/UI/atoms/button/Button"
+// import {  markNotificationAsRead,
+//           deleteNotification,
+//           addNotification,
+//           //encodeEmail,
+// } from "../../components/NotifyComp";
+
+// Import Organisms
+import Sidebar from "../../components/UI/organisms/Sidebar"
+
+// Import Atoms
+import Text from "../../components/UI/atoms/text/Text"
+import Icon from "../../components/UI/atoms/icon/Icon"
+
+// Import Functions
+import { fetchUserDetails } from "../../components/functions/fetchUserDetails";
+import { notifyFirstUser } from "../../components/functions/notifyFirstUser";
+import { redirectIfNotLoggedIn } from "../../components/functions/redirectIfNotLoggedIn";
+
+// Imports MUI Components
+import {  Box,
+          Button,
+          Stack,
+          Typography,
+          Grid,
+          CardContent,
+          Divider,
+          List,
+          ListItem,
+          ListItemText,
+          ListItemIcon,
+          ListItemAvatar,
+          Avatar,
+          TextField } from "@mui/material"
+
+// Import Assets
+import notification from "../../assets/notification.png"
+import calendar from "../../assets/calendar.png"
+import img1 from "../../assets/clock.png"
+import img2 from "../../assets/status.png"
+import check from "../../assets/check.png"
+import trash from "../../assets/delete.png"
+
+/**
+ * Dashboard for displaying patient info.
+ *
+ * @component
+ * @param {Object} props - Component props.
+ * @param {string} props.patientName - The name of the patient.
+ * @param {number} props.age - The age of the patient.
+ * @returns {JSX.Element} The rendered dashboard.
+ */
+const DashboardPatient = () => {
+  const navigate = useNavigate();
+  const auth = getAuth();
+  const [notifications, setNotifications] = useState([]);
+  const [showNotifications, setShowNotifications] = useState(false);
+
+  // Handler to read notification button result
+  const handleNotificationToggle = (result) => {
+    setShowNotifications(prev => !prev);
+  };
+
+  const [treatmentHistory, setTreatmentHistory] = useState([]);
+  const [nextAppointment, setNextAppointment] = useState(null);
+  const [latestAppointments, setLatestAppointments] = useState([]);
+  const [userDetails, setUserDetails] = useState(null);
+  const [showNotificationsModal, setShowNotificationsModal] = useState(false);
+  const [showAppointmentModal, setShowAppointmentModal] = useState(false);
+  const [selectedAppointment, setSelectedAppointment] = useState(null);
+  const [dropdownOpen, setDropdownOpen] = useState(null);
+  const [hasInsurance, setHasInsurance] = useState(false);
+  const [treatmentHistoryLoading, setTreatmentHistoryLoading] = useState(true);
+  const [insuranceDetails, setInsuranceDetails] = useState({
+    provider: '',
+    policyNumber: '',
+    groupNumber: '',
+    relationship: ''
+  });
+  const [insuranceMessage, setInsuranceMessage] = useState("");
+
+  const [showCustomAlert, setShowCustomAlert] = useState(false);
+  const [alertMessage, setAlertMessage] = useState("");
+  const [alertTitle, setAlertTitle] = useState("")
+  const [alertImage, setAlertImage] = useState("");
+  const [alertButton, setAlertButton] = useState("")
+  const [alertButtonType, setAlertButtonType] = useState("false")
+  const [alertLink, setAlertLink] = useState("")
+
+  // Calculate unread notifications count
+  const unreadCount = notifications.filter((notification) => !notification.read).length;
+  // const unreadCount = 100;
+
+  // Function to fetch completed appointments (treatment history)
+  
+  /**
+   * 
+   * @param {string} uid - The user fetch completed appointments
+   * @description Fetches the complete  appointment 
+   */
+  const fetchCompletedAppointments = (uid) => {
+    
+    // Get all appointment documents (dates)
+    const appointmentsRef = collection(db, "appointments");
+    
+    onSnapshot(appointmentsRef, (snapshot) => {
+      let completedAppointments = [];
+      
+
+      snapshot.forEach((dateDoc) => {
+        const dateData = dateDoc.data();
+        
+        
+        // Iterate through all appointments for this date
+        Object.entries(dateData).forEach(([appointmentId, appointment]) => {
+          
+          
+          // Check if this appointment belongs to the current user and is completed
+          if ((appointment.patientId === uid || appointment.id === uid) &amp;&amp; appointment.status === "Completed") {
+            
+            // Ensure the appointment has all required fields
+            const processedAppointment = {
+              id: appointmentId,
+              ...appointment,
+              // Ensure services is always an array
+              services: Array.isArray(appointment.services) ? appointment.services : [appointment.services || "Service"]
+            };
+            completedAppointments.push(processedAppointment);
+          }
+        });
+      });
+
+      
+      // Sort by date and limit to the latest 3
+      const sortedAppointments = completedAppointments.sort(
+        (a, b) => new Date(b.date) - new Date(a.date)
+      );
+      setTreatmentHistory(sortedAppointments.slice(0, 3));
+      setTreatmentHistoryLoading(false);
+    }, (error) => {
+      console.error('Dashboard: Error fetching appointments:', error);
+      setTreatmentHistory([]);
+      setTreatmentHistoryLoading(false);
+    });
+  };
+
+  // Function to fetch the next appointment
+  /**
+   * Fetches the next upcoming appointment for the current user.
+   * @param {string} uid - The user ID.
+   */
+  const fetchNextAppointment = (uid) => {
+    // Get all appointment documents (dates)
+    const appointmentsRef = collection(db, "appointments");
+    
+    onSnapshot(appointmentsRef, (snapshot) => {
+      let upcomingAppointments = [];
+      const today = new Date();
+      today.setHours(0, 0, 0, 0); // Set to start of day for accurate comparison
+
+      snapshot.forEach((dateDoc) => {
+        const dateData = dateDoc.data();
+        // Iterate through all appointments for this date
+        Object.entries(dateData).forEach(([appointmentId, appointment]) => {
+          const appointmentDate = new Date(appointment.date);
+          appointmentDate.setHours(0, 0, 0, 0); // Set to start of day for accurate comparison
+          
+          if (
+            appointment.patientId === uid &amp;&amp;
+            (appointment.status === "Pending" || appointment.status === "Approved" || appointment.status === "Confirmed") &amp;&amp;
+            appointmentDate >= today // Only include future or today's appointments
+          ) {
+            upcomingAppointments.push({ id: appointmentId, ...appointment });
+          }
+        });
+      });
+
+      // Sort by date and get the next appointment
+      const sortedAppointments = upcomingAppointments.sort(
+        (a, b) => new Date(a.date) - new Date(b.date)
+      );
+      setNextAppointment(sortedAppointments[0] || null);
+    });
+  };
+
+  /**
+   * Fetches the latest appointments for the current user.
+   * @param {string} uid - The user ID.
+   */
+  const fetchLatestAppointments = (uid) => {
+    // Get all appointment documents (dates)
+    const appointmentsRef = collection(db, "appointments");
+
+    onSnapshot(appointmentsRef, (snapshot) => {
+      let upcomingAppointments = [];
+      const today = new Date();
+      today.setHours(0, 0, 0, 0); // Set to start of day for accurate comparison
+
+      snapshot.forEach((dateDoc) => {
+        const dateData = dateDoc.data();
+        // Iterate through all appointments for this date
+        Object.entries(dateData).forEach(([appointmentId, appointment]) => {
+          const appointmentDate = new Date(appointment.date);
+          appointmentDate.setHours(0, 0, 0, 0); // Set to start of day for accurate comparison
+          
+          if (
+            appointment.patientId === uid &amp;&amp;
+            (appointment.status === "Pending" || appointment.status === "Approved" || appointment.status === "Confirmed") &amp;&amp;
+            appointmentDate >= today // Only include future or today's appointments
+          ) {
+            upcomingAppointments.push({ id: appointmentId, ...appointment });
+          }
+        });
+      });
+
+      // Sort by date and limit to the top 3
+      const sortedAppointments = upcomingAppointments
+        .sort((a, b) => new Date(a.date) - new Date(b.date))
+        .slice(0, 3);
+
+      setLatestAppointments(sortedAppointments);
+    });
+  };
+
+  // Mark notification as read
+  /**
+   * Marks a notification as read.
+   * @param {string} notificationId - The notification ID.
+   */
+  const handleMarkAsRead = (notificationId) => {
+    markNotificationAsRead(auth.currentUser, notificationId);
+    setNotifications((prevNotifications) =>
+      prevNotifications.map((notification) =>
+        notification.id === notificationId ? { ...notification, read: true } : notification
+      )
+    );
+  };
+
+  // Function to handle appointment actions
+  /**
+   * Handles appointment actions (view, modify, etc).
+   * @param {object} appointment - The appointment object.
+   * @param {string} action - The action to perform.
+   */
+  const handleAppointmentAction = (appointment, action) => {
+    setSelectedAppointment(appointment);
+    setDropdownOpen(null);
+    
+    if (action === 'view') {
+      setHasInsurance(false);
+      setInsuranceDetails(appointment.insuranceDetails || {
+        name: '', companyName: '', contactNumber: '', hmoCard: '', hmoAccountNumber: '', validGovernmentID: '', validGovernmentIDNumber: '', birthdate: '', relationship: ''
+      });
+      setShowAppointmentModal(true);
+    }
+  };
+
+  // Function to update appointment insurance information
+  /**
+   * Updates insurance information for an appointment.
+   * @param {object} updatedDetails - The updated insurance details.
+   */
+  const updateAppointmentInsurance = async (updatedDetails) => {
+    if (!selectedAppointment) return;
+
+    try {
+      // Update the appointment in the correct date-based structure
+      const appointmentRef = doc(db, "appointments", selectedAppointment.date);
+      const updateData = {
+        [`${selectedAppointment.id}.hasInsurance`]: updatedDetails?.hasInsurance || false,
+        [`${selectedAppointment.id}.insuranceDetails`]: updatedDetails?.hasInsurance ? updatedDetails : null
+      };
+
+      await updateDoc(appointmentRef, updateData);
+      // Do NOT close the modal or clear selectedAppointment here
+      // setShowAppointmentModal(false);
+      // setSelectedAppointment(null);
+      // UI update and message logic remains
+    } catch (error) {
+      console.error('Error updating appointment:', error);
+      alert('Failed to update appointment. Please try again.');
+    }
+  };
+
+/**
+ * Formats a time string to 12-hour format with AM/PM.
+ * @param {string} timeStr - The time string to format.
+ * @returns {string} The formatted time.
+ */
+  // Function to toggle dropdown
+  const toggleDropdown = (appointmentId) => {
+    setDropdownOpen(dropdownOpen === appointmentId ? null : appointmentId);
+  };
+
+  /**
+   * Formats a time string to 12-hour format with AM/PM.
+   * @param {string} timeStr - The time string to format.
+   * @returns {string} The formatted time.
+   */
+  function formatTimeConsistent(timeStr) {
+    if (!timeStr) return "N/A";
+    // If it's already in 12-hour format with AM/PM, return as is
+    if (timeStr.includes('AM') || timeStr.includes('PM')) {
+      return timeStr;
+    }
+    // If it's in 24-hour format, convert to 12-hour
+    if (timeStr.includes(':')) {
+      const [hours, minutes] = timeStr.split(':');
+      const hour = parseInt(hours, 10);
+      const ampm = hour >= 12 ? 'PM' : 'AM';
+      const displayHour = hour % 12 || 12;
+      const displayMinutes = minutes.padStart(2, '0');
+      return `${displayHour}:${displayMinutes} ${ampm}`;
+    }
+    return timeStr;
+  }
+
+
+
+  // UseEffects
+  useEffect(() => {
+    const details = fetchUserDetails(setUserDetails);
+    const redirect = redirectIfNotLoggedIn(setShowCustomAlert);
+    const notify = notifyFirstUser();
+    return () => {
+      details &amp;&amp; details();
+      redirect &amp;&amp; redirect();
+      notify &amp;&amp; notify();
+    };
+  }, []);
+
+  // Fetch notifications and treatment history
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
+      if (user) {
+        // Fetch treatment history and next appointment
+        fetchCompletedAppointments(user.uid);
+        fetchNextAppointment(user.uid);
+
+        // --- Firestore notifications ---
+        const notificationsRef = collection(db, "notifications", user.uid, "userNotifications");
+        const unsubscribeNotifications = onSnapshot(notificationsRef, (snapshot) => {
+          const fetchedNotifications = [];
+          snapshot.forEach((doc) => {
+            fetchedNotifications.push({
+              id: doc.id,
+              ...doc.data()
+            });
+          });
+          setNotifications(fetchedNotifications);
+        });
+        return unsubscribeNotifications;
+      } else {
+        setTreatmentHistoryLoading(true);
+      }
+    });
+
+    return () => unsubscribe();
+  }, []);
+
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (dropdownOpen &amp;&amp; !event.target.closest('.dropdown-container')) {
+        setDropdownOpen(null);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [dropdownOpen]);
+
+   // Fetch latest appointments
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
+      if (user) {
+        fetchLatestAppointments(user.uid);
+      }
+    });
+
+    return () => unsubscribe();
+  }, []);
+
+  // Fetch next appointment for top widget
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
+      if (user) {
+        fetchNextAppointment(user.uid);
+      }
+    });
+
+    return () => unsubscribe();
+  }, []);
+
+  const boxStylesContent = {
+    display: "flex",
+    justifyContent: "center",
+    alignItems: "center",
+    height: "100vh",
+    backgroundColor: "#FDF9F3",
+    // width: "100%"
+  }
+
+  const stackStylesButtons = {
+    padding: "20px 0",
+    textAlign: "start",
+    marginLeft: "20px",
+    // backgroundColor: "blue",
+    "@media (max-width: 900px)": {
+      textAlign: "center",
+      marginLeft: "0",
+      alignItems: "center",
+    },
+  }
+
+  const buttonStyleSignOut = {
+    color: "#FDF9F3",
+    backgroundColor: "#2E2D2D",
+    // backgroundColor: "brown",
+    fontSize: "14px",
+    width: "100%",
+    borderRadius: "50px",
+    justifyContent: "start",
+    padding: "10px 15px",
+    textTransform: "none",
+    "&amp;:hover": {
+        color: "#FFFFFF",
+        backgroundColor: "rgba(253, 249, 243, .1)"
+    },
+  }
+
+  const typographyStylesTitleH2 = {
+    color: "#2C251E",
+    // border: "1px solid black",
+    fontSize: "24px",
+    padding: "15px 10px"
+  }
+
+  // Styling for the text field label
+  const styleText = {
+    color: '#2C251E',
+    fontWeight: '600',
+    fontSize: '14px',
+    padding: '5px 0',
+    alignContent: "center"
+  };
+
+  const styleInsuranceLabel = {
+    color: '#2C251E',
+    fontWeight: '300',
+    fontSize: '14px',
+    padding: '5px 0',
+    opacity: '0.6',
+  };
+
+  const styleInsuranceText = {
+    color: '#2C251E',
+    fontWeight: '300',
+    fontSize: '14px',
+    padding: '5px 0',
+  };
+  
+
+  return (
+  &lt;div>
+
+    {/* All Content */}
+      &lt;Box 
+        sx={boxStylesContent}>
+
+          {/*Grids */}
+          &lt;Grid
+            container
+            // rowSpacing={2}
+            // columnSpacing={2}
+            sx={{
+              width: "100%",
+              height: "100vh",
+              // backgroundColor: "blue",
+              "&amp; .MuiGrid-item": {
+                display: "flex",
+                justifyContent: "center",
+                // backgroundColor: "blue",
+              },
+            }}>
+
+            {/* Sidebar */}
+            &lt;Grid size={{ xs: 2.3, sm: 2.3, md: 2.3, lg: 2.3, xl: 2.3 }} item>
+
+              {/* Sidebar */}
+              &lt;Sidebar
+                fName={userDetails?.firstName}
+                lName={userDetails?.lastName}
+                email={userDetails?.email}/>
+
+            &lt;/Grid>
+
+            {/* Main Content */}
+            &lt;Grid size={{ xs: 9.7, sm: 9.7, md: 9.7, lg: 9.7, xl: 9.7 }} item>
+
+              {/* Main Content */}
+              &lt;Box
+                sx={{
+                  width: "100%",
+                  height: "100%",
+                  backgroundColor: "#FDF9F3",
+                  // backgroundColor: "#f8f5ef",
+                }}>
+
+                &lt;Stack
+                  direction="column">
+
+                  {/* Header Container */}
+                  &lt;Box
+                    sx={{
+                      width: "100%",
+                      // backgroundColor: "#000000",
+                      backgroundColor: "#FEFEFE",
+                      borderBottom: "1px solid rgba(89, 84, 75, .2)",
+                    }}>
+
+                    &lt;Stack
+                      direction="row"
+                      sx={{
+                        justifyContent: "space-between",
+                        padding: "15px 30px",
+                        alignItems: "center"
+                      }}>
+
+                      &lt;Text
+                        text="Dashboard"
+                        variant="headerh1"/>
+
+                      &lt;Box
+                        sx={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: "20px"
+                        }}>
+
+                        {/* Notifications Button Container*/}
+                        &lt;Box
+                          sx={{
+                          position: "relative" 
+                          }}>
+
+                          {/* Button
+                          &lt;Button
+                            onClick={() => setShowNotifications(!showNotifications)}
+                            sx={{
+                              background: "transparent",
+                              border: "none",
+                              cursor: "pointer",
+                              fontSize: "20px",
+                            }}>
+
+                            &lt;Icon
+                              src={notification}
+                              size="small"/> 
+
+                          &lt;/Button> */}
+
+                          {/* Schedule Appointment */}
+                          &lt;ButtonComp
+                            read={false}
+                            label="Schedule Appointment"
+                            color="notif"
+                            logout={true}
+                            type="iconned"
+                            notif={true}
+                            onNotifClick={handleNotificationToggle}/>
+                          
+                          {/* Notification Count */}
+                          {unreadCount > 0 &amp;&amp; (
+                          // {unreadCount == 0 &amp;&amp; (
+                            &lt;div>
+                              &lt;Typography
+                                sx={{
+                                  position: "absolute",
+                                  top: "0",
+                                  right: "-1px",
+                                  background: "#9F4223",
+                                  color: "white",
+                                  borderRadius: "50%",
+                                  padding: unreadCount &lt; 10 ? "5px 10px" : unreadCount > 99 ? "5px 5px" : "5px 7px",
+                                  fontSize: "10px",
+                                }}>{unreadCount}
+                              &lt;/Typography>
+                            &lt;/div>
+                          )}
+
+                          {showNotifications &amp;&amp; (
+
+                            &lt;div>
+
+                              &lt;Box
+                                sx={{
+                                  position: "absolute",
+                                  top: "40px",
+                                  right: "0",
+                                  background: "white",
+                                  border: "1px solid #ddd",
+                                  borderRadius: "5px",
+                                  boxShadow: "0 2px 5px rgba(0, 0, 0, 0.2)",
+                                  width: "300px",
+                                  zIndex: 1000,
+                                  padding: 0, // Remove extra padding here
+                                }}>
+
+                                &lt;Typography 
+                                  variant="h3"
+                                  sx={{
+                                    padding: "10px",
+                                    borderBottom: "1px solid #ddd",
+                                    margin: 0,
+                                    fontSize: "16px",
+                                  }}>Notifications
+                                &lt;/Typography>
+
+                                &lt;ul
+                                  style={{
+                                    listStyle: "none",
+                                    padding: "0 10px",
+                                    margin: 0,
+                                    maxHeight: "300px",
+                                    overflowY: "auto"
+                                  }}>
+
+                                  {notifications.length === 0 ? (
+
+                                    &lt;li
+                                      style={{
+                                        padding: "10px",
+                                        textAlign: "center",
+                                        color: "#888"
+                                      }}>No notifications&lt;/li>
+
+                                  ) : ( notifications.map((notification) => (
+
+                                    &lt;li
+                                      onClick={() => handleMarkAsRead(notification.id)}
+                                      key={notification.id}
+                                      style={{
+                                        padding: "10px 0",
+                                        borderBottom: "1px solid #eee",
+                                        display: "flex",
+                                        justifyContent: "space-between",
+                                        alignItems: "center",
+                                        cursor: "pointer",
+                                      }}>
+                                        
+                                      &lt;span>{notification.message}&lt;/span>
+
+                                      &lt;button
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          deleteNotification(auth.currentUser, notification.id);
+                                        }}
+                                        style={{
+                                          background: "transparent",
+                                          border: "none",
+                                          color: "red",
+                                          cursor: "pointer",
+                                          fontSize: "14px",
+                                        }}>✖
+                                      &lt;/button>
+
+                                    &lt;/li>
+                                    
+                                  )))}
+
+                                &lt;/ul>
+
+                                &lt;div
+                                  style={{
+                                    textAlign: "center",
+                                    padding: "10px",
+                                    borderTop: "1px solid #ddd"
+                                  }}>
+
+                                  &lt;button
+                                    onClick={() => {
+                                      setShowNotifications(false);
+                                      setShowNotificationsModal(true);
+                                    }}
+                                    style={{
+                                      background: "none",
+                                      border: "none",
+                                      color: "#007BFF",
+                                      cursor: "pointer",
+                                      fontSize: "15px",
+                                      textDecoration: "underline",
+                                      padding: 0,
+                                    }}>View Notifications
+                                  &lt;/button>
+
+                                &lt;/div>
+
+                              &lt;/Box>
+                    
+                            &lt;/div>
+                          
+                          )}
+                
+                        &lt;/Box>
+
+                        {/* Schedule Appointment */}
+                        &lt;ButtonComp
+                          read={false}
+                          label="Schedule Appointment"
+                          destination="/patient-appointment-booking"
+                          color="dark"
+                          logout={false}
+                          type="regular"/>
+            
+                      &lt;/Box>
+
+                    &lt;/Stack>
+
+                  &lt;/Box>
+
+                  {/* Widgets Container*/}
+                  &lt;Box
+                    sx={{
+                      padding: "20px",
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: "20px",
+                      // background: "#f8f5ef"
+                    }}
+                  >
+                    {/* Top Widgets */}
+                    &lt;Grid
+                      container
+                      spacing={2}
+                      sx={{
+                        // backgroundColor: "blue",
+                        "&amp; .MuiGrid-item": {
+                          display: "flex",
+                          justifyContent: "center",
+                          // backgroundColor: "blue",
+                        },
+                      }}>
+                      
+                      {/* Next Appointment */}
+                      &lt;Grid size={{ xs: 12, sm: 12, md: 12, lg: 4, xl: 4 }} item>
+                        &lt;Box p={2} border="1px solid #0000010ff" backgroundColor="#fefefe"
+                        sx={{
+                          // padding: "5px 0",
+                          borderRadius: "16px",
+                          border: "1px solid rgba(89, 84, 74, .20)",
+                        }}>
+
+                          &lt;CardContent
+                            sx={{
+                            padding: "20px"
+                          }}>
+
+                            &lt;Stack
+                              direction="row"
+                              sx={{
+                                // backgroundColor: "aqua",
+                                justifyContent: "space-between",
+                                position: "relative",
+                                alignItems: "center"
+                              }}>
+
+                              &lt;Stack 
+                                direction="row"
+                                sx={{
+                                  alignContent: "center",
+                                  alignItems: "center",
+                                  // backgroundColor: "mediumaquamarine",
+                                  textAlign: "center",
+                                  justifyItems: "center"
+                              }}>
+
+                                &lt;Icon
+                                  src={calendar}
+                                  size="small"/>
+
+                                &lt;Text
+                                  text="Next Appointment"
+                                  variant="h3Header"/>
+                                                
+                              &lt;/Stack>
+
+                              {nextAppointment &amp;&amp; (
+                                &lt;div
+                                  className="dropdown-container"
+                                  style={{
+                                    position: "absolute",
+                                    // background: "rgba(0, 0, 0, 0.1)",
+                                    right: "0"
+                                  }}>
+                                  
+                                  &lt;Box>
+
+                                    &lt;Button
+                                      disableRipple
+                                      onClick={() => toggleDropdown(`next-${nextAppointment.id}`)}
+                                      sx={{
+                                        // background: "rgba(0, 0, 0, 0.1)",
+                                        cursor: "pointer",
+                                        fontSize: "18px",
+                                        color: "black",
+                                        padding: "2px",
+                                        ":hover": {
+                                          background: "rgba(0, 0, 0, 0.1)"
+                                        }
+                                      }}>⋮
+                                    &lt;/Button>
+
+                                    {dropdownOpen === `next-${nextAppointment.id}` &amp;&amp; (
+                                      &lt;div>
+
+                                        &lt;Box
+                                          sx={{
+                                            position: "absolute",
+                                            right: "0",
+                                            background: "white",
+                                            border: "1px solid #ddd",
+                                            borderRadius: "5px",
+                                            boxShadow: "0 2px 5px rgba(0, 0, 0, 0.2)",
+                                            zIndex: 1000,
+                                            minWidth: "120px",
+                                          }}>
+
+                                          &lt;Button
+                                            onMouseEnter={(e) => e.target.style.background = "#f5f5f5"}
+                                            onMouseLeave={(e) => e.target.style.background = "transparent"}
+                                            onClick={() => handleAppointmentAction(nextAppointment, 'view')}
+                                            disableRipple
+                                            sx={{
+                                              width: "100%",
+                                              padding: "8px 12px",
+                                              border: "none",
+                                              background: "transparent",
+                                              cursor: "pointer",
+                                              textAlign: "left",
+                                              fontSize: "14px",
+                                              color: "black",
+                                              textTransform: "none",
+                                            }}>View Details
+                                          &lt;/Button>
+
+                                        &lt;/Box>
+
+                                      &lt;/div>
+                                    )}
+
+                                  &lt;/Box>
+
+                                &lt;/div>
+                              )}
+
+                            &lt;/Stack>
+
+                            &lt;Typography
+                              variant="h2"
+                              sx={{
+                                padding: "15px 10px",
+                                fontSize: "24px",
+                                // backgroundColor: "aqua",
+                              }}>{nextAppointment ? nextAppointment.date : "No upcoming appointments"}
+                            &lt;/Typography>
+
+                          &lt;/CardContent>
+
+                        &lt;/Box>
+                      &lt;/Grid>
+
+                      {/* Treatment Duration */}
+                      &lt;Grid size={{ xs: 12, sm: 12, md: 12, lg: 4, xl: 4 }} item>
+                        &lt;Box p={2} border="1px solid #0000010ff" backgroundColor="#fefefe"
+                        sx={{
+                          // padding: "5px 0",
+                          borderRadius: "16px",
+                          border: "1px solid rgba(89, 84, 74, .20)",
+                        }}>
+
+                          &lt;CardContent
+                            sx={{
+                              padding: "20px"
+                            }}>
+
+                            &lt;Stack 
+                              direction="row"
+                              sx={{
+                                justifyContent: "space-between",
+                                alignContent: "center",
+                                alignItems: "center",
+                                // backgroundColor: "mediumaquamarine",
+                                textAlign: "center",
+                                justifyItems: "center"
+                              }}>
+
+                              &lt;Typography
+                                gutterBottom
+                                variant="h3"
+                                component="div"
+                                sx={{
+                                  fontWeight: "300",
+                                  padding: "15px 10px",
+                                  fontSize: "14px",
+                                  // backgroundColor: "aqua",
+                                  marginBottom: "0px"
+                                }}>Treatment Duration
+                              &lt;/Typography>
+
+                              &lt;img src={img1} alt="logo" className="dashboard-icons"/>
+                                                
+                            &lt;/Stack>
+
+                            &lt;Typography
+                              variant="h2"
+                              sx={{
+                                padding: "15px 10px",
+                                fontSize: "24px",
+                                // backgroundColor: "aqua",
+                              }}>{nextAppointment &amp;&amp; nextAppointment.duration ? 
+                              `${nextAppointment.duration} minutes`
+                              : "No duration available"}
+                            &lt;/Typography>
+
+                          &lt;/CardContent>
+
+                        &lt;/Box>
+                      &lt;/Grid>
+
+                      {/* Treatment Status */}
+                      &lt;Grid size={{ xs: 12, sm: 12, md: 12, lg: 4, xl: 4 }} item>
+                        &lt;Box p={2} border="1px solid #0000010ff" backgroundColor="#fefefe"
+                        sx={{
+                          // padding: "5px 0",
+                          borderRadius: "16px",
+                          border: "1px solid rgba(89, 84, 74, .20)",
+                        }}>
+
+                          &lt;CardContent
+                            sx={{
+                              padding: "20px"
+                            }}>
+
+                            &lt;Stack 
+                              direction="row"
+                              sx={{
+                                justifyContent: "space-between",
+                                alignContent: "center",
+                                alignItems: "center",
+                                // backgroundColor: "mediumaquamarine",
+                                textAlign: "center",
+                                justifyItems: "center"
+                              }}>
+
+                              &lt;Typography
+                                gutterBottom
+                                variant="h3"
+                                component="div"
+                                sx={{
+                                  fontWeight: "300",
+                                  padding: "15px 10px",
+                                  fontSize: "14px",
+                                  // backgroundColor: "aqua",
+                                  marginBottom: "0px"
+                                }}>Treatment Status
+                              &lt;/Typography>
+
+                              &lt;img src={img2} alt="logo" className="dashboard-icons"/>
+                                                
+                            &lt;/Stack>
+
+                            &lt;Typography
+                              variant="h2"
+                              sx={{
+                                padding: "15px 10px",
+                                fontSize: "24px",
+                                // backgroundColor: "aqua",
+                                color:
+                                  nextAppointment?.status === "Confirmed" ? "#558363" : 
+                                  nextAppointment?.status === "Pending" ? "#AD8C60" : 
+                                  "#2C251E"
+                              }}>{nextAppointment ? nextAppointment.status : "No status available"}
+                            &lt;/Typography>
+
+                          &lt;/CardContent>
+
+                        &lt;/Box>
+                      &lt;/Grid>
+
+                    &lt;/Grid>
+
+                    {/* Bottom Widgets */}
+                    &lt;Grid
+                      container
+                      spacing={2}
+                      sx={{
+                        // backgroundColor: "blue",
+                        "&amp; .MuiGrid-item": {
+                          display: "flex",
+                          justifyContent: "center",
+                          // backgroundColor: "blue",
+                        },
+                      }}>
+
+                      {/* Upcoming Appointments */}
+                      &lt;Grid size={{ xs: 12, sm: 12, md: 12, lg: 6, xl: 6 }} item>
+                        &lt;Box p={2} border="1px solid #0000010ff" backgroundColor="#fefefe"
+                        sx={{
+                          // padding: "5px 0",
+                          borderRadius: "16px",
+                          border: "1px solid rgba(89, 84, 74, .20)",
+                        }}>
+
+                          &lt;CardContent
+                            sx={{
+                              padding: "20px"
+                            }}>
+
+                            &lt;Typography
+                              gutterBottom
+                              variant="h3"
+                              component="div"
+                              sx={{
+                                fontWeight: "600",
+                                padding: "15px 10px",
+                                fontSize: "24px",
+                                // backgroundColor: "aqua",
+                                marginBottom: "0px"
+                              }}>Upcoming Appointments
+                            &lt;/Typography>
+
+                            {/* Text */}
+                            {latestAppointments.length === 0 ? (
+                              &lt;p>No recent appointments available.&lt;/p>
+                            ) : (
+
+                              // Containers
+                              &lt;Box>
+                                {latestAppointments.map((appointment) => {
+                                  return (
+                                    &lt;List 
+                                      sx={{ 
+                                        width: '100%',
+                                        marginTop: "10px",
+                                        display: "flex",
+                                        flexDirection: "column",
+                                        gap: "16px"
+                                      }}>
+
+                                      {/* Appointments */}
+                                      &lt;ListItem
+                                        sx={{
+                                          // border: "1px solid rgba(0, 0, 0, 0.12)",
+                                          backgroundColor: "#FDF9F3",
+                                          boxShadow: "0px 2px 5px rgba(0, 0, 0, 0.15)",
+                                          borderRadius: "8px",
+                                          padding: "20px",
+                                        }}>
+
+                                        {/* Icon */}
+                                        &lt;ListItemIcon>
+                                          &lt;ListItemAvatar>
+                                            &lt;Avatar sx={{ backgroundColor: "#2C251E", }}>
+                                                &lt;img src={img1} alt="logo" className="dashboard-icons"/>
+                                            &lt;/Avatar>
+                                          &lt;/ListItemAvatar>
+                                        &lt;/ListItemIcon>
+
+                                        {/* Left Text  */}
+                                        &lt;ListItemText
+                                          // Primary Text
+                                          primary={
+                                            &lt;Typography
+                                              sx={{
+                                                fontSize: "17px",
+                                                color: "#2C251E",
+                                                fontWeight: "600"
+                                            }}>
+                                              
+                                              {(() => {
+                                                const servicesArr = Array.isArray(appointment.services)
+                                                ? appointment.services.map(service => typeof
+                                                service === 'object' &amp;&amp; service.name ? service.name : service)
+                                                : [appointment.services || "Service"];
+                                                const servicesStr = servicesArr.join(", ");
+                                                  if (servicesStr.length >= 25) {
+                                                    const firstCommaIdx = servicesStr.indexOf(",");
+                                                    if (firstCommaIdx !== -1) {
+                                                      return servicesStr.slice(0, firstCommaIdx) + ", ...";
+                                                    } else {
+                                                      return servicesStr.length > 25
+                                                      ? servicesStr.slice(0, 17) + "..."
+                                                      : servicesStr;
+                                                    }
+                                                  }
+                                                  return servicesStr;
+                                              })()}
+                                              
+                                            &lt;/Typography>
+                                          }
+                                          
+                                          // Secondary Text
+                                          secondary={
+                                            &lt;Typography
+                                              sx={{
+                                                fontSize: "14px",
+                                                color: "#59544A"
+                                              }}>{appointment.dentist}
+                                            &lt;/Typography>
+                                          }
+                                        />
+
+                                        {/* Right Text */}
+                                        &lt;ListItemText
+                                          primary={
+                                            &lt;Typography
+                                              sx={{
+                                                fontWeight: "600",
+                                                fontSize: "17px",
+                                                textAlign: "end",
+                                                color: "#2C251E"
+                                              }}>{appointment.date}
+                                            &lt;/Typography>
+                                          }
+                                          secondary={
+                                            &lt;Typography
+                                              sx={{
+                                                fontSize: "14px",
+                                                color: "#59544A",
+                                                textAlign: "end"
+                                              }}>{appointment.startTime || appointment.time || "N/A"}
+                                            &lt;/Typography>
+                                          }
+                                        />
+
+                                        {/* Icon */}
+                                        &lt;ListItemIcon sx={{marginLeft: "10px"}}>
+                                          &lt;ListItemAvatar>
+                                            &lt;Avatar sx={{ backgroundColor: "transparent", color: "#2C251E", }}>
+                                              
+                                                &lt;div
+                                                  className="dropdown-container"
+                                                  style={{
+                                                    position: "relative",
+                                                    // background: "rgba(0, 0, 0, 0.1)",
+                                                    right: "0"
+                                                  }}>
+                                                  
+                                                  &lt;Box>
+
+                                                    &lt;Button
+                                                      disableRipple
+                                                      onClick={() => toggleDropdown(appointment.id)}
+                                                      sx={{
+                                                        // background: "rgba(0, 0, 0, 0.1)",
+                                                        cursor: "pointer",
+                                                        fontSize: "18px",
+                                                        color: "black",
+                                                        padding: "5px",
+                                                        ":hover": {
+                                                          background: "rgba(0, 0, 0, 0.1)"
+                                                        }
+                                                      }}>⋮
+                                                    &lt;/Button>
+
+                                                    {dropdownOpen === appointment.id &amp;&amp; (
+                                                      &lt;div>
+
+                                                        &lt;Box
+                                                          sx={{
+                                                            position: "absolute",
+                                                            right: "0",
+                                                            background: "white",
+                                                            border: "1px solid #ddd",
+                                                            borderRadius: "5px",
+                                                            boxShadow: "0 2px 5px rgba(0, 0, 0, 0.2)",
+                                                            zIndex: 1000,
+                                                            minWidth: "120px",
+                                                          }}>
+
+                                                          &lt;Button
+                                                            onMouseEnter={(e) => e.target.style.background = "#f5f5f5"}
+                                                            onMouseLeave={(e) => e.target.style.background = "transparent"}
+                                                            onClick={() => handleAppointmentAction(appointment, 'view')}
+                                                            disableRipple
+                                                            sx={{
+                                                              width: "100%",
+                                                              padding: "8px 12px",
+                                                              border: "none",
+                                                              background: "transparent",
+                                                              cursor: "pointer",
+                                                              textAlign: "left",
+                                                              fontSize: "14px",
+                                                              color: "black",
+                                                              textTransform: "none",
+                                                            }}>View Details
+                                                          &lt;/Button>
+
+                                                        &lt;/Box>
+
+                                                      &lt;/div>
+                                                    )}
+
+                                                  &lt;/Box>
+
+                                                &lt;/div>
+                                              
+                                            &lt;/Avatar>
+                                          &lt;/ListItemAvatar>
+                                        &lt;/ListItemIcon>
+
+                                        {/* Details Menu */}
+                                        &lt;div
+                                          className="dropdown-container"
+                                          style={{
+                                            position: "relative",
+                                            // background: "rgba(0, 0, 0, 0.1)",
+                                            right: "30px",
+                                            top: "25px"
+                                          }}>
+                                                  
+                                          &lt;Box>
+
+                                            {dropdownOpen === appointment.id &amp;&amp; (
+                                              &lt;div>
+
+                                                &lt;Box
+                                                  sx={{
+                                                    position: "absolute",
+                                                    right: "0",
+                                                    background: "white",
+                                                    border: "1px solid #ddd",
+                                                    borderRadius: "5px",
+                                                    boxShadow: "0 2px 5px rgba(0, 0, 0, 0.2)",
+                                                    zIndex: 1000,
+                                                    minWidth: "120px",
+                                                  }}>
+
+                                                  &lt;Button
+                                                    onMouseEnter={(e) => e.target.style.background = "#f5f5f5"}
+                                                    onMouseLeave={(e) => e.target.style.background = "transparent"}
+                                                    onClick={() => handleAppointmentAction(appointment, 'view')}
+                                                    disableRipple
+                                                    sx={{
+                                                      width: "100%",
+                                                      padding: "8px 12px",
+                                                      border: "none",
+                                                      background: "transparent",
+                                                      cursor: "pointer",
+                                                      textAlign: "left",
+                                                      fontSize: "14px",
+                                                      color: "black",
+                                                      textTransform: "none",
+                                                    }}>View Details
+                                                  &lt;/Button>
+
+                                                &lt;/Box>
+
+                                              &lt;/div>
+                                            )}
+
+                                          &lt;/Box>
+
+                                        &lt;/div>
+
+                                      &lt;/ListItem>
+
+                                    &lt;/List>
+                                  )
+                                })}
+                              &lt;/Box>
+
+                            )}
+
+                          &lt;/CardContent>
+
+                        &lt;/Box>
+                      &lt;/Grid>
+
+                      {/* Treatment History */}
+                      &lt;Grid size={{ xs: 12, sm: 12, md: 12, lg: 6, xl: 6 }} item>
+                        &lt;Box p={2} border="1px solid #0000010ff" backgroundColor="#fefefe"
+                        sx={{
+                          // padding: "5px 0",
+                          borderRadius: "16px",
+                          border: "1px solid rgba(89, 84, 74, .20)",
+                        }}>
+
+                          &lt;CardContent
+                            sx={{
+                              padding: "20px"
+                            }}>
+
+                            &lt;Typography
+                              gutterBottom
+                              variant="h3"
+                              component="div"
+                              sx={{
+                                fontWeight: "600",
+                                padding: "15px 10px",
+                                fontSize: "24px",
+                                // backgroundColor: "aqua",
+                                marginBottom: "0px"
+                                }}>Treatment History
+                            &lt;/Typography>
+
+                            {/* Text */}
+                            {treatmentHistoryLoading ? (
+                              &lt;p>Loading treatment history...&lt;/p>
+                            ) : treatmentHistory.length === 0 ? (
+                              &lt;p>No treatment history available.&lt;/p>
+                            ) : (
+
+                              // Containers
+                              &lt;Box>
+                                {treatmentHistory.map((appointment) => {
+                                  return (
+                                    &lt;List
+                                      key={appointment.id}
+                                      sx={{ 
+                                        width: '100%',
+                                        marginTop: "10px",
+                                        display: "flex",
+                                        flexDirection: "column",
+                                        gap: "16px"
+                                      }}>
+
+                                      {/* Appointments */}
+                                      &lt;ListItem
+                                        sx={{
+                                          // border: "1px solid rgba(0, 0, 0, 0.12)",
+                                          backgroundColor: "#FDF9F3",
+                                          boxShadow: "0px 2px 5px rgba(0, 0, 0, 0.15)",
+                                          borderRadius: "8px",
+                                          padding: "20px",
+                                        }}>
+
+                                        {/* Icon */}
+                                        &lt;ListItemIcon>
+                                          &lt;ListItemAvatar>
+                                            &lt;Avatar sx={{ backgroundColor: "#558363", }}>
+                                                &lt;img src={check} alt="logo" className="dashboard-icons"/>
+                                            &lt;/Avatar>
+                                          &lt;/ListItemAvatar>
+                                        &lt;/ListItemIcon>
+
+                                        {/* Left Text  */}
+                                        &lt;ListItemText
+                                          // Primary Text
+                                          primary={
+                                            &lt;Typography
+                                              sx={{
+                                                fontSize: "17px",
+                                                color: "#2C251E",
+                                                fontWeight: "600"
+                                            }}>
+                                              
+                                              {(() => {
+                                                const servicesArr = Array.isArray(appointment.services)
+                                                ? appointment.services.map(service => typeof
+                                                service === 'object' &amp;&amp; service.name ? service.name : service)
+                                                : [appointment.services || "Service"];
+                                                const servicesStr = servicesArr.join(", ");
+                                                  if (servicesStr.length >= 25) {
+                                                    const firstCommaIdx = servicesStr.indexOf(",");
+                                                    if (firstCommaIdx !== -1) {
+                                                      return servicesStr.slice(0, firstCommaIdx) + ", ...";
+                                                    } else {
+                                                      return servicesStr.length > 25
+                                                      ? servicesStr.slice(0, 17) + "..."
+                                                      : servicesStr;
+                                                    }
+                                                  }
+                                                  return servicesStr;
+                                              })()}
+                                              
+                                            &lt;/Typography>
+                                          }
+                                          
+                                          // Secondary Text
+                                          secondary={
+                                            &lt;Typography
+                                              sx={{
+                                                fontSize: "14px",
+                                                color: "#59544A"
+                                              }}>{appointment.dentist}
+                                            &lt;/Typography>
+                                          }
+                                        />
+
+                                        {/* Right Text */}
+                                        &lt;ListItemText
+                                          primary={
+                                            &lt;Typography
+                                              sx={{
+                                                fontSize: "17px",
+                                                color: "#2C251E",
+                                                fontWeight: "600",
+                                                textAlign: "end"
+                                              }}>{appointment.date}
+                                            &lt;/Typography>
+                                          }
+                                          secondary={
+                                            &lt;Typography
+                                              sx={{
+                                                fontSize: "14px",
+                                                color: "#59544A",
+                                                textAlign: "end"
+                                              }}>{appointment.startTime || appointment.time || "N/A"}
+                                            &lt;/Typography>
+                                          }
+                                        />
+
+                                      &lt;/ListItem>
+
+                                    &lt;/List>
+                                  )
+                                })}
+                              &lt;/Box>
+
+                            )}
+
+                          &lt;/CardContent>
+
+                        &lt;/Box>
+                      &lt;/Grid>
+
+                    &lt;/Grid>
+
+                  &lt;/Box> 
+
+                &lt;/Stack>
+
+              &lt;/Box>
+
+            &lt;/Grid>
+
+          &lt;/Grid>
+
+          {/* Sidebar
+          &lt;Sidebar
+            fName={userDetails?.firstName}
+            lName={userDetails?.lastName}
+            email={userDetails?.email}/> */}
+
+      &lt;/Box>
+
+    &lt;SplashScreen
+      isOpen={showCustomAlert}
+      image={alertImage}
+      button={alertButton}
+      buttonType={alertButtonType}
+      destination={alertLink}
+      onClose={() => setShowCustomAlert(false)}/>
+
+  
+    {/* Notifications Modal */}
+        &lt;Modal
+          isOpen={showNotificationsModal}
+          onRequestClose={() => setShowNotificationsModal(false)}
+          contentLabel="All Notifications"
+          style={{
+            overlay: { backgroundColor: "rgba(0, 0, 0, 0.5)" },
+            content: {
+              top: "50%",
+              left: "50%",
+              right: "auto",
+              bottom: "auto",
+              marginRight: "-50%",
+              transform: "translate(-50%, -50%)",
+              padding: "20px",
+              borderRadius: "10px",
+              width: "600px",
+              maxHeight: "80vh",
+              overflowY: "auto",
+            },
+          }}
+        >
+          &lt;h2 style={{ marginTop: 0 }}>All Notifications&lt;/h2>
+          &lt;ul style={{ listStyle: "none", padding: 0 }}>
+            {notifications.length === 0 ? (
+              &lt;li style={{ padding: "10px", textAlign: "center", color: "#888" }}>No notifications&lt;/li>
+            ) : (
+              notifications.map((notification) => (
+                &lt;li
+                  key={notification.id}
+                  style={{
+                    padding: "10px 0",
+                    borderBottom: "1px solid #eee",
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    cursor: "pointer",
+                  }}
+                  onClick={() => handleMarkAsRead(notification.id)}
+                >
+                  &lt;span>{notification.message}&lt;/span>
+                  &lt;button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      deleteNotification(auth.currentUser, notification.id, setNotifications);
+                    }}
+                    style={{
+                      background: "transparent",
+                      border: "none",
+                      color: "red",
+                      cursor: "pointer",
+                      fontSize: "14px",
+                    }}
+                  >
+                    ✖
+                  &lt;/button>
+                &lt;/li>
+              ))
+            )}
+          &lt;/ul>
+          &lt;div style={{ textAlign: "center", marginTop: "20px" }}>
+            &lt;button
+              onClick={() => setShowNotificationsModal(false)}
+              style={{
+                background: "#007BFF",
+                color: "white",
+                border: "none",
+                padding: "8px 18px",
+                borderRadius: "4px",
+                cursor: "pointer",
+                fontSize: "15px",
+                fontWeight: "bold"
+              }}
+            >
+              Close
+            &lt;/button>
+          &lt;/div>
+        &lt;/Modal>
+
+    {/* Appointment Details Modal */}
+    &lt;Modal
+      isOpen={showAppointmentModal}
+      onRequestClose={() => setShowAppointmentModal(false)}
+      contentLabel="Appointment Details"
+      style={{
+        overlay: { backgroundColor: "rgba(0, 0, 0, 0.5)", zIndex: 3000 },
+        content: {
+          top: "50%",
+          left: "50%",
+          right: "auto",
+          bottom: "auto",
+          marginRight: "-50%",
+          transform: "translate(-50%, -50%)",
+          padding: "32px",
+          borderRadius: "10px",
+          width: "700px",
+          maxHeight: "80vh",
+          overflowY: "auto",
+          zIndex: 3001
+        },
+      }}>
+
+      {selectedAppointment &amp;&amp; (
+        &lt;div>
+          &lt;Box>
+
+            {/* Close Button */}
+            &lt;Box
+              sx={{
+                display: "flex",
+                justifyContent: "end",
+              }}>
+
+              &lt;Button
+                disableRipple
+                onClick={() => setShowAppointmentModal(false)}
+                sx={{
+                  background: "none",
+                  color: "#2C251E",
+                  border: "1px solid #2C251E",
+                  padding: "7px",
+                  borderRadius: "50px",
+                  cursor: "pointer",
+                  minWidth: "40px",
+                  minHeight: "40px",
+                  ":hover": {
+                    background: "rgba(0, 0, 0, 0.1)"
+                  }
+                }}>X
+              &lt;/Button>
+
+            &lt;/Box>
+
+            {/* Title */}
+            &lt;Typography
+              gutterBottom
+              variant="h3"
+              component="div"
+              sx={{
+                fontWeight: "600",
+                padding: "10px 10px",
+                fontSize: "24px",
+                // backgroundColor: "aqua",
+                marginBottom: "0px",
+                textAlign: "center",
+              }}>Appointment Details
+            &lt;/Typography>
+
+            {/* Status */}
+            &lt;Stack direction="row">
+
+              {/* Label Status */}
+              &lt;Typography
+                gutterBottom
+                variant="h3"
+                component="div"
+                sx={{
+                  fontWeight: "600",
+                  padding: "15px 0",
+                  fontSize: "14px",
+                  // backgroundColor: "aqua",
+                  marginBottom: "0px",
+                }}>Status:
+              &lt;/Typography>
+
+              {/* Status */}
+              &lt;Typography
+                gutterBottom
+                variant="h3"
+                component="div"
+                sx={{
+                  fontWeight: "600",
+                  padding: "15px 10px",
+                  fontSize: "14px",
+                  // backgroundColor: "aqua",
+                  marginBottom: "0px",
+                  color:
+                    selectedAppointment?.status === "Confirmed" ? "#558363" : 
+                    selectedAppointment?.status === "Pending" ? "#AD8C60" : 
+                    "#2C251E"
+                }}>{selectedAppointment.status}
+              &lt;/Typography>
+
+            &lt;/Stack>
+
+            &lt;Divider/>
+
+            {/* Detail Container */}
+            &lt;Box
+              textAlign="start"
+              sx={{
+                marginTop: "10px",
+                marginBottom: "20px"
+              }}>
+
+              {/* TextField Container */}
+              &lt;Stack direction="column">
+
+                {/*Grids */}
+                &lt;Grid
+                  container
+                  rowSpacing={2}
+                  columnSpacing={2}
+                  sx={{
+                    // backgroundColor: "blue",
+                    "&amp; .MuiGrid-item": {
+                      display: "flex",
+                      justifyContent: "center",
+                      // backgroundColor: "blue",
+                    },
+                  }}>
+                        
+                        {/* Dentist */}
+                        &lt;Grid size={{ xs: 5, sm: 5, md: 5, lg: 5, xl: 5 }} item>
+                          {/* Text */}
+                          &lt;Typography variant="h3" sx={styleText}>
+                            Dentist
+                          &lt;/Typography>
+
+                          &lt;TextField
+                                      // error={Boolean(inputError)}
+                                      // id={id}
+                                      // type={type}
+                                      value={selectedAppointment.dentist}
+                                      variant="outlined"
+                                      // required
+                                      // helperText={errorText}
+                                      // color={color}
+                                      FormHelperTextProps={{
+                                        sx: { color: 'error.main' }
+                                      }}
+                                      InputProps={{
+                                        readOnly: true,
+                                        sx: {
+                                          borderRadius: '10px',
+                                          fontSize: '14px',
+                                          '&amp; .MuiOutlinedInput-notchedOutline': {
+                                            borderColor: 'rgba(197, 165, 114, 0.4)',
+                                            borderWidth: '2px',
+                                          },
+                                          '&amp;:hover .MuiOutlinedInput-notchedOutline': {
+                                            borderColor: 'rgba(197, 165, 114, 0.4)',
+                                          },
+                                        },
+                                      }}
+                                      // onChange={handleChange}
+                                      sx={{
+                                          width: '100%',
+                                          borderRadius: '10px',
+                                      }}
+                                  />
+                                  
+                        &lt;/Grid>
+                        
+                        {/* Date */}
+                        &lt;Grid size={{ xs: 3, sm: 3, md: 3, lg: 3, xl: 3 }} item>
+                          {/* Text */}
+                          &lt;Typography variant="h3" sx={styleText}>
+                            Date
+                          &lt;/Typography>
+                          
+                          &lt;TextField
+                                      // error={Boolean(inputError)}
+                                      // id={id}
+                                      // type={type}
+                                      value={selectedAppointment.date}
+                                      variant="outlined"
+                                      // required
+                                      // helperText={errorText}
+                                      // color={color}
+                                      FormHelperTextProps={{
+                                        sx: { color: 'error.main' }
+                                      }}
+                                      InputProps={{
+                                        readOnly: true,
+                                        sx: {
+                                          borderRadius: '10px',
+                                          fontSize: '14px',
+                                          '&amp; .MuiOutlinedInput-notchedOutline': {
+                                            borderColor: 'rgba(197, 165, 114, 0.4)',
+                                            borderWidth: '2px',
+                                          },
+                                          '&amp;:hover .MuiOutlinedInput-notchedOutline': {
+                                            borderColor: 'rgba(197, 165, 114, 0.4)',
+                                          },
+                                        },
+                                      }}
+                                      // onChange={handleChange}
+                                      sx={{
+                                          width: '100%',
+                                          borderRadius: '10px',
+                                      }}
+                                  />
+                                  
+                        &lt;/Grid>
+
+                        {/* Time */}
+                        &lt;Grid size={{ xs: 2, sm: 2, md: 2, lg: 2, xl: 2 }} item>
+                          {/* Text */}
+                          &lt;Typography variant="h3" sx={styleText}>
+                            Time
+                          &lt;/Typography>
+                          
+                          &lt;TextField
+                                      // error={Boolean(inputError)}
+                                      // id={id}
+                                      // type={type}
+                                      value={selectedAppointment.startTime || selectedAppointment.time || "N/A"}
+                                      variant="outlined"
+                                      // required
+                                      // helperText={errorText}
+                                      // color={color}
+                                      FormHelperTextProps={{
+                                        sx: { color: 'error.main' }
+                                      }}
+                                      InputProps={{
+                                        readOnly: true,
+                                        sx: {
+                                          borderRadius: '10px',
+                                          fontSize: '14px',
+                                          '&amp; .MuiOutlinedInput-notchedOutline': {
+                                            borderColor: 'rgba(197, 165, 114, 0.4)',
+                                            borderWidth: '2px',
+                                          },
+                                          '&amp;:hover .MuiOutlinedInput-notchedOutline': {
+                                            borderColor: 'rgba(197, 165, 114, 0.4)',
+                                          },
+                                        },
+                                      }}
+                                      // onChange={handleChange}
+                                      sx={{
+                                          width: '100%',
+                                          borderRadius: '10px',
+                                      }}
+                                  />
+                                  
+                        &lt;/Grid>
+
+                        {/* Duration */}
+                        &lt;Grid size={{ xs: 2, sm: 2, md: 2, lg: 2, xl: 2 }} item>
+                          {/* Text */}
+                          &lt;Typography variant="h3" sx={styleText}>
+                            Duration
+                          &lt;/Typography>
+                          
+                          &lt;TextField
+                            // error={Boolean(inputError)}
+                            // id={id}
+                            // type={type}
+                            value={selectedAppointment.duration ? `${selectedAppointment.duration} minutes` : "N/A"}
+                            variant="outlined"
+                            // required
+                            // helperText={errorText}
+                            // color={color}
+                            FormHelperTextProps={{
+                              sx: { color: 'error.main' }
+                            }}
+                            InputProps={{
+                              readOnly: true,
+                              sx: {
+                                borderRadius: '10px',
+                                fontSize: '14px',
+                                '&amp; .MuiOutlinedInput-notchedOutline': {
+                                  borderColor: 'rgba(197, 165, 114, 0.4)',
+                                  borderWidth: '2px',
+                                },
+                                '&amp;:hover .MuiOutlinedInput-notchedOutline': {
+                                  borderColor: 'rgba(197, 165, 114, 0.4)',
+                                },
+                              },
+                            }}
+                            // onChange={handleChange}
+                            sx={{
+                              width: '100%',
+                              borderRadius: '10px',
+                            }}
+                          />
+                                  
+                        &lt;/Grid>
+
+                        {/* Services */}
+                        &lt;Grid size={{ xs: 12, sm: 12, md: 12, lg: 12, xl: 12 }} item>
+                          {/* Text */}
+                          &lt;Typography variant="h3" sx={styleText}>
+                            Service(s)
+                          &lt;/Typography>
+
+                          &lt;TextField
+                            // error={Boolean(inputError)}
+                            // id={id}
+                            // type={type}
+                            value={
+                              Array.isArray(selectedAppointment.services) ? selectedAppointment.services.map(service => 
+                              typeof service === 'object' &amp;&amp; service.name ? service.name : service
+                              ).join(", ") : (selectedAppointment.services || "Service")
+                            }
+                            variant="outlined"
+                            // required
+                            // helperText={errorText}
+                            // color={color}
+                            FormHelperTextProps={{
+                              sx: { color: 'error.main' }
+                            }}
+                            InputProps={{
+                              readOnly: true,
+                              sx: {
+                                borderRadius: '10px',
+                                fontSize: '14px',
+                                '&amp; .MuiOutlinedInput-notchedOutline': {
+                                  borderColor: 'rgba(197, 165, 114, 0.4)',
+                                  borderWidth: '2px',
+                                },
+                                '&amp;:hover .MuiOutlinedInput-notchedOutline': {
+                                  borderColor: 'rgba(197, 165, 114, 0.4)',
+                                },
+                              },
+                            }}
+                            // onChange={handleChange}
+                            sx={{
+                              width: '100%',
+                              borderRadius: '10px',
+                            }}>
+                          &lt;/TextField>
+                                  
+                        &lt;/Grid>
+
+                        {/* Insurance Details */}
+                        &lt;Grid size={{ xs: 12, sm: 12, md: 12, lg: 12, xl: 12 }} item>
+
+                          &lt;Stack
+                            direction="row"
+                            sx={{
+                              justifyContent: "space-between"
+                            }}> 
+
+                            {/* Text */}
+                            &lt;Typography variant="h3" sx={styleText}>
+                              Insurance Details
+                            &lt;/Typography>
+
+                            {selectedAppointment.hasInsurance ? (
+                            &lt;div>
+
+                              {!hasInsurance &amp;&amp; (
+                                &lt;div>
+                                  &lt;Box
+                                    sx={{
+                                      display: "flex",
+                                      alignItems: "center",
+                                      // marginTop: "10px",
+                                      // marginBottom: "10px",
+                                      textAlign: "center",
+                                      justifyContent: "end"
+                                    }}>
+
+                                    &lt;Button
+                                      disableRipple
+                                      onClick={async () => {
+                                        // Remove insurance from database
+                                        const appointmentRef = doc(db, "appointments", selectedAppointment.date);
+                                        await updateDoc(appointmentRef, { 
+                                          [`${selectedAppointment.id}.hasInsurance`]: false, 
+                                          [`${selectedAppointment.id}.insuranceDetails`]: null 
+                                        });
+                                        setHasInsurance(false);
+                                        setInsuranceDetails({
+                                          name: '', companyName: '', contactNumber: '', hmoCard: '', hmoAccountNumber: '', validGovernmentID: '', validGovernmentIDNumber: '', birthdate: '', relationship: ''
+                                        });
+                                        setSelectedAppointment(prev => ({ ...prev, hasInsurance: false, insuranceDetails: null }));
+                                        setInsuranceMessage("Insurance Removed Successfully");
+                                        setTimeout(() => setInsuranceMessage(""), 3000);
+                                      }}
+                                      sx={{
+                                        // background: "#9F4223",
+                                        // color: "#FEFEFE",
+                                        // padding: "10px",
+                                        borderRadius: "8px",
+                                        cursor: "pointer",
+                                        textTransform: "none",
+                                        // fontSize: "14px",
+                                        minWidth: "20px",
+                                        minHeight: "20px",
+                                        ":hover": {
+                                          opacity: 0.5,
+                                        },
+                                        // border: "1px solid black",
+                                      }}>
+                                        
+                                        &lt;img src={trash} alt="remove" className="remove"/>
+
+                                    &lt;/Button>
+                                  
+                                  &lt;/Box>
+                                &lt;/div>
+                              )}
+                            &lt;/div>
+                          ) : (
+                            &lt;div>
+
+                            &lt;/div>
+                          )}
+                                    
+                          &lt;/Stack>
+
+                          {selectedAppointment.hasInsurance ? (
+                            &lt;div>
+                              {/*Grid */}
+                              &lt;Grid
+                                container
+                                columnSpacing={2}
+                                sx={{
+                                  border: '2px solid rgba(197, 165, 114, 0.4)',
+                                      borderRadius: '10px',
+                                      padding: '12px',
+                                  // backgroundColor: "blue",
+                                  "&amp; .MuiGrid-item": {
+                                    display: "flex",
+                                    justifyContent: "center",
+                                    // backgroundColor: "blue",
+                                  },
+                                }}>
+
+                                {/* Label Name */}
+                                &lt;Grid size={{ xs: 3, sm: 3, md: 3, lg: 3, xl: 3 }} item>
+
+                                  {/* Text */}
+                                  &lt;Typography variant="h3" sx={styleInsuranceLabel}>
+                                    Name
+                                  &lt;/Typography>
+                                      
+                                &lt;/Grid>
+
+                                {/* Input Name */}
+                                &lt;Grid size={{ xs: 3, sm: 3, md: 3, lg: 3, xl: 3 }} item>
+
+                                  {/* Text */}
+                                  &lt;Typography variant="h3" sx={styleInsuranceText}>
+                                    {selectedAppointment.insuranceDetails?.name || "Not specified"}
+                                  &lt;/Typography>
+                                      
+                                &lt;/Grid>
+
+                                {/* Label Mobile Number */}
+                                &lt;Grid size={{ xs: 3, sm: 3, md: 3, lg: 3, xl: 3 }} item>
+
+                                  {/* Text */}
+                                  &lt;Typography variant="h3" sx={styleInsuranceLabel}>
+                                    Mobile Number
+                                  &lt;/Typography>
+                                      
+                                &lt;/Grid>
+
+                                {/* Input Mobile Number */}
+                                &lt;Grid size={{ xs: 3, sm: 3, md: 3, lg: 3, xl: 3 }} item>
+
+                                  {/* Text */}
+                                  &lt;Typography variant="h3" sx={styleInsuranceText}>
+                                    {selectedAppointment.insuranceDetails?.contactNumber || "Not specified"}
+                                  &lt;/Typography>
+                                      
+                                &lt;/Grid>
+
+                                {/* Label Company Name */}
+                                &lt;Grid size={{ xs: 3, sm: 3, md: 3, lg: 3, xl: 3 }} item>
+
+                                  {/* Text */}
+                                  &lt;Typography variant="h3" sx={styleInsuranceLabel}>
+                                    Company Name
+                                  &lt;/Typography>
+                                      
+                                &lt;/Grid>
+
+                                {/* Input Company Name */}
+                                &lt;Grid size={{ xs: 3, sm: 3, md: 3, lg: 3, xl: 3 }} item>
+
+                                  {/* Text */}
+                                  &lt;Typography variant="h3" sx={styleInsuranceText}>
+                                    {selectedAppointment.insuranceDetails?.companyName || "Not specified"}
+                                  &lt;/Typography>
+                                      
+                                &lt;/Grid>
+
+                                {/* Label Birthdate */}
+                                &lt;Grid size={{ xs: 3, sm: 3, md: 3, lg: 3, xl: 3 }} item>
+
+                                  {/* Text */}
+                                  &lt;Typography variant="h3" sx={styleInsuranceLabel}>
+                                    Birthdate
+                                  &lt;/Typography>
+                                      
+                                &lt;/Grid>
+
+                                {/* Input Birthdate */}
+                                &lt;Grid size={{ xs: 3, sm: 3, md: 3, lg: 3, xl: 3 }} item>
+
+                                  {/* Text */}
+                                  &lt;Typography variant="h3" sx={styleInsuranceText}>
+                                    {selectedAppointment.insuranceDetails?.birthdate || "Not specified"}
+                                  &lt;/Typography>
+                                      
+                                &lt;/Grid>
+
+                                {/* Label HMO Card */}
+                                &lt;Grid size={{ xs: 3, sm: 3, md: 3, lg: 3, xl: 3 }} item>
+
+                                  {/* Text */}
+                                  &lt;Typography variant="h3" sx={styleInsuranceLabel}>
+                                    HMO Card
+                                  &lt;/Typography>
+                                      
+                                &lt;/Grid>
+
+                                {/* Input HMO Card */}
+                                &lt;Grid size={{ xs: 3, sm: 3, md: 3, lg: 3, xl: 3 }} item>
+
+                                  {/* Text */}
+                                  &lt;Typography variant="h3" sx={styleInsuranceText}>
+                                    {selectedAppointment.insuranceDetails?.hmoCard || "Not specified"}
+                                  &lt;/Typography>
+                                      
+                                &lt;/Grid>
+
+                                {/* Label Valid Govt. ID */}
+                                &lt;Grid size={{ xs: 3, sm: 3, md: 3, lg: 3, xl: 3 }} item>
+
+                                  {/* Text */}
+                                  &lt;Typography variant="h3" sx={styleInsuranceLabel}>
+                                    Valid Govt. ID
+                                  &lt;/Typography>
+                                      
+                                &lt;/Grid>
+
+                                {/* Input Valid Govt. ID */}
+                                &lt;Grid size={{ xs: 3, sm: 3, md: 3, lg: 3, xl: 3 }} item>
+
+                                  {/* Text */}
+                                  &lt;Typography variant="h3" sx={styleInsuranceText}>
+                                    {selectedAppointment.insuranceDetails?.validGovernmentID || "Not specified"}
+                                  &lt;/Typography>
+                                      
+                                &lt;/Grid>
+
+                                {/* Label HMO Account No. */}
+                                &lt;Grid size={{ xs: 3, sm: 3, md: 3, lg: 3, xl: 3 }} item>
+
+                                  {/* Text */}
+                                  &lt;Typography variant="h3" sx={styleInsuranceLabel}>
+                                    HMO Account No.
+                                  &lt;/Typography>
+                                      
+                                &lt;/Grid>
+
+                                {/* Input HMO Account No. */}
+                                &lt;Grid size={{ xs: 3, sm: 3, md: 3, lg: 3, xl: 3 }} item>
+
+                                  {/* Text */}
+                                  &lt;Typography variant="h3" sx={styleInsuranceText}>
+                                    {selectedAppointment.insuranceDetails?.hmoAccountNumber || "Not specified"}
+                                  &lt;/Typography>
+                                      
+                                &lt;/Grid>
+
+                                {/* Label Valid Govt. ID No. */}
+                                &lt;Grid size={{ xs: 3, sm: 3, md: 3, lg: 3, xl: 3 }} item>
+
+                                  {/* Text */}
+                                  &lt;Typography variant="h3" sx={styleInsuranceLabel}>
+                                    Valid Govt. ID No.
+                                  &lt;/Typography>
+                                      
+                                &lt;/Grid>
+
+                                {/* Input Valid Govt. ID No. */}
+                                &lt;Grid size={{ xs: 3, sm: 3, md: 3, lg: 3, xl: 3 }} item>
+
+                                  {/* Text */}
+                                  &lt;Typography variant="h3" sx={styleInsuranceText}>
+                                    {selectedAppointment.insuranceDetails?.validGovernmentIDNumber || "Not specified"}
+                                  &lt;/Typography>
+                                      
+                                &lt;/Grid>
+
+                                {/* Label Beneficiary */}
+                                &lt;Grid size={{ xs: 3, sm: 3, md: 3, lg: 3, xl: 3 }} item>
+
+                                  {/* Text */}
+                                  &lt;Typography variant="h3" sx={styleInsuranceLabel}>
+                                    Beneficiary
+                                  &lt;/Typography>
+                                      
+                                &lt;/Grid>
+
+                                {/* Input Beneficiary */}
+                                &lt;Grid size={{ xs: 3, sm: 3, md: 3, lg: 3, xl: 3 }} item>
+
+                                  {/* Text */}
+                                  &lt;Typography variant="h3" sx={styleInsuranceText}>
+                                    {selectedAppointment.insuranceDetails?.relationship || "Not specified"}
+                                  &lt;/Typography>
+                                      
+                                &lt;/Grid>
+
+                              &lt;/Grid>
+
+                              {!hasInsurance &amp;&amp; (
+                                &lt;div>
+                                  &lt;Box
+                                    sx={{
+                                      display: "flex",
+                                      alignItems: "center",
+                                      marginTop: "20px",
+                                      textAlign: "center",
+                                      justifyContent: "end"
+                                    }}>
+
+                                    &lt;Button
+                                      disableRipple
+                                      onClick={() => {
+                                        setHasInsurance(true);
+                                        setInsuranceDetails(selectedAppointment.insuranceDetails || {
+                                          name: '', companyName: '', contactNumber: '', hmoCard: '', hmoAccountNumber: '', validGovernmentID: '', validGovernmentIDNumber: '', birthdate: '', relationship: ''
+                                        });
+                                      }}
+                                      sx={{
+                                        background: "#007BFF",
+                                        color: "#FEFEFE",
+                                        padding: "15px 30px",
+                                        // padding: "10px",
+                                        borderRadius: "8px",
+                                        cursor: "pointer",
+                                        minWidth: "40px",
+                                        minHeight: "40px",
+                                        textTransform: "none",
+                                        fontSize: "14px",
+                                        ":hover": {
+                                          opacity: 0.6,
+                                        }
+                                      }}>Modify Insurance
+                                    &lt;/Button>
+                                  
+                                  &lt;/Box>
+                                &lt;/div>
+                              )}
+                            &lt;/div>
+                          ) : (
+                            &lt;div>
+                              &lt;i>
+                              &lt;TextField
+                                // error={Boolean(inputError)}
+                                // id={id}
+                                // type={type}
+                                value="No Insurance Provided"
+                                variant="outlined"
+                                // required
+                                // helperText={errorText}
+                                // color={color}
+                                FormHelperTextProps={{
+                                  sx: { color: 'error.main' }
+                                }}
+                                InputProps={{
+                                  readOnly: true,
+                                  sx: {
+                                    borderRadius: '10px',
+                                    fontSize: '14px',
+                                    '&amp; .MuiOutlinedInput-notchedOutline': {
+                                      borderColor: 'rgba(197, 165, 114, 0.4)',
+                                      borderWidth: '2px',
+                                    },
+                                    '&amp;:hover .MuiOutlinedInput-notchedOutline': {
+                                      borderColor: 'rgba(197, 165, 114, 0.4)',
+                                    },
+                                  },
+                                }}
+                                // onChange={handleChange}
+                                sx={{
+                                  width: '100%',
+                                  borderRadius: '10px',
+                                }}>
+                              &lt;/TextField>
+                              &lt;/i>
+
+                              &lt;Box
+                                sx={{
+                                  display: "flex",
+                                  alignItems: "center",
+                                  marginTop: "20px",
+                                  textAlign: "center",
+                                  justifyContent: "end"
+                                }}>
+
+                                {!hasInsurance &amp;&amp; (
+                                  &lt;div>
+                                    &lt;Button
+                                      disableRipple
+                                      onClick={() => setHasInsurance(true)}
+                                      sx={{
+                                        background: "#558363",
+                                        color: "#FEFEFE",
+                                        padding: "15px 30px",
+                                        // padding: "10px",
+                                        borderRadius: "8px",
+                                        cursor: "pointer",
+                                        minWidth: "40px",
+                                        minHeight: "40px",
+                                        textTransform: "none",
+                                        fontSize: "14px",
+                                        ":hover": {
+                                          opacity: 0.6,
+                                        }
+                                      }}>Add Insurance
+                                    &lt;/Button>
+                                  &lt;/div>
+                                )}
+
+                              &lt;/Box>
+
+                            &lt;/div>
+                          )}
+                                  
+                        &lt;/Grid>
+
+                &lt;/Grid>
+
+                {insuranceMessage &amp;&amp; (
+                  &lt;div style={{ color: '#28a745', marginTop: '10px', fontWeight: 'bold' }}>{insuranceMessage}&lt;/div>
+                )}
+
+                {/* Insurance Form (shown only when adding or modifying) */}
+                {hasInsurance &amp;&amp; (
+                  &lt;form onSubmit={e => {
+                    e.preventDefault();
+                    updateAppointmentInsurance({ ...insuranceDetails, hasInsurance: true });
+                    setHasInsurance(false);
+                    setSelectedAppointment(prev => ({ ...prev, hasInsurance: true, insuranceDetails: { ...insuranceDetails } }));
+                    setInsuranceMessage("Insurance Added Successfully");
+                    setTimeout(() => setInsuranceMessage(""), 3000);
+                  }} style={{
+                    border: "1px solid #ddd",
+                    borderRadius: "5px",
+                    padding: "15px",
+                    backgroundColor: "#f9f9f9",
+                    marginTop: "10px"
+                  }}>
+                    &lt;div style={{ marginBottom: "10px" }}>
+                      &lt;input
+                        placeholder="Name"
+                        type="text"
+                        required
+                        value={insuranceDetails.name || ''}
+                        maxLength="100"
+                        onChange={e => {
+                          const value = e.target.value;
+                          if (/^[a-zA-Z\s]*$/.test(value)) {
+                            setInsuranceDetails(details => ({ ...details, name: value.replace(/\b\w/g, char => char.toUpperCase()) }));
+                          }
+                        }}
+                        style={{ width: '100%', padding: '8px', marginBottom: '8px' }}
+                      />
+                    &lt;/div>
+                    &lt;div style={{ display: 'flex', gap: '8px', marginBottom: '10px' }}>
+                      &lt;input
+                        placeholder="Company Name"
+                        type="text"
+                        required
+                        value={insuranceDetails.companyName || ''}
+                        maxLength="50"
+                        onChange={e => {
+                          const value = e.target.value;
+                          const regex = /^[a-zA-Z0-9\s\-&amp;.',]+$/;
+                          if (value === '' || regex.test(value)) {
+                            setInsuranceDetails(details => ({ ...details, companyName: value }));
+                          }
+                        }}
+                        style={{ flex: 1, padding: '8px' }}
+                      />
+                      &lt;input
+                        placeholder="Contact Number"
+                        type="text"
+                        required
+                        maxLength="11"
+                        value={insuranceDetails.contactNumber || ''}
+                        onChange={e => {
+                          const value = e.target.value;
+                          if (/^\d*$/.test(value)) {
+                            setInsuranceDetails(details => ({ ...details, contactNumber: value }));
+                          }
+                        }}
+                        style={{ flex: 1, padding: '8px' }}
+                      />
+                    &lt;/div>
+                    &lt;div style={{ display: 'flex', gap: '8px', marginBottom: '10px' }}>
+                      &lt;input
+                        placeholder="HMO Card"
+                        type="text"
+                        required
+                        value={insuranceDetails.hmoCard || ''}
+                        maxLength="15"
+                        onChange={e => {
+                          const value = e.target.value;
+                          const regex = /^[a-zA-Z0-9-]+$/;
+                          if (value === '' || regex.test(value)) {
+                            setInsuranceDetails(details => ({ ...details, hmoCard: value }));
+                          }
+                        }}
+                        style={{ flex: 1, padding: '8px' }}
+                      />
+                      &lt;input
+                        placeholder="HMO Account Number"
+                        type="text"
+                        required
+                        value={insuranceDetails.hmoAccountNumber || ''}
+                        maxLength="15"
+                        onChange={e => {
+                          const value = e.target.value;
+                          const regex = /^[0-9-]+$/;
+                          if (value === '' || regex.test(value)) {
+                            setInsuranceDetails(details => ({ ...details, hmoAccountNumber: value }));
+                          }
+                        }}
+                        style={{ flex: 1, padding: '8px' }}
+                      />
+                    &lt;/div>
+                    &lt;div style={{ display: 'flex', gap: '8px', marginBottom: '10px' }}>
+                      &lt;input
+                        placeholder="Valid Government ID"
+                        type="text"
+                        required
+                        value={insuranceDetails.validGovernmentID || ''}
+                        onChange={e => {
+                          const value = e.target.value;
+                          const regex = /^[a-zA-Z0-9-\s]+$/;
+                          if (value === '' || regex.test(value)) {
+                            setInsuranceDetails(details => ({ ...details, validGovernmentID: value }));
+                          }
+                        }}
+                        style={{ flex: 1, padding: '8px' }}
+                      />
+                      &lt;input
+                        placeholder="Valid Government ID Number"
+                        type="text"
+                        required
+                        value={insuranceDetails.validGovernmentIDNumber || ''}
+                        onChange={e => {
+                          const value = e.target.value;
+                          const regex = /^[a-zA-Z0-9-\s]+$/;
+                          if (value === '' || regex.test(value)) {
+                            setInsuranceDetails(details => ({ ...details, validGovernmentIDNumber: value }));
+                          }
+                        }}
+                        style={{ flex: 1, padding: '8px' }}
+                      />
+                    &lt;/div>
+                    &lt;div style={{ display: 'flex', gap: '8px', marginBottom: '10px', alignItems: 'center' }}>
+                      &lt;input
+                        placeholder="Birthdate"
+                        type="date"
+                        required
+                        value={insuranceDetails.birthdate || ''}
+                        onChange={e => setInsuranceDetails(details => ({ ...details, birthdate: e.target.value }))}
+                        style={{ flex: 1, padding: '8px' }}
+                      />
+                      &lt;select
+                        required
+                        value={insuranceDetails.relationship || ''}
+                        onChange={e => setInsuranceDetails(details => ({ ...details, relationship: e.target.value }))}
+                        style={{ flex: 1, padding: '8px' }}
+                      >
+                        &lt;option value="">Select&lt;/option>
+                        &lt;option value="Principal">Principal&lt;/option>
+                        &lt;option value="Dependent">Dependent&lt;/option>
+                      &lt;/select>
+                    &lt;/div>
+                    &lt;div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end', marginTop: '10px' }}>
+                      &lt;button
+                        type="button"
+                        onClick={() => {
+                          setHasInsurance(false);
+                          setInsuranceDetails(selectedAppointment.insuranceDetails || {
+                            name: '', companyName: '', contactNumber: '', hmoCard: '', hmoAccountNumber: '', validGovernmentID: '', validGovernmentIDNumber: '', birthdate: '', relationship: ''
+                          });
+                        }}
+                        style={{
+                          background: "#6c757d",
+                          color: "white",
+                          border: "none",
+                          padding: "8px 16px",
+                          borderRadius: "4px",
+                          cursor: "pointer"
+                        }}
+                      >
+                        Cancel
+                      &lt;/button>
+                      &lt;button
+                        type="submit"
+                        style={{
+                          background: "#007BFF",
+                          color: "white",
+                          border: "none",
+                          padding: "8px 16px",
+                          borderRadius: "4px",
+                          cursor: "pointer"
+                        }}
+                      >
+                        Save
+                      &lt;/button>
+                    &lt;/div>
+                  &lt;/form>
+                )}
+                                
+              &lt;/Stack>
+
+            &lt;/Box>
+
+          &lt;/Box>
+        &lt;/div>
+      )}
+
+    &lt;/Modal>
+  &lt;/div>
+);
+};
+
+export default DashboardPatient;</code></pre>
+        </article>
+    </section>
+
+
+
+
+</div>
+
+<nav>
+    <h2><a href="index.html">Home</a></h2><h3>Global</h3><ul><li><a href="global.html#DashboardPatient">DashboardPatient</a></li></ul>
+</nav>
+
+<br class="clear">
+
+<footer>
+    Documentation generated by <a href="https://github.com/jsdoc/jsdoc">JSDoc 4.0.4</a> on Sat Sep 13 2025 17:04:55 GMT+0800 (Philippine Standard Time)
+</footer>
+
+<script> prettyPrint(); </script>
+<script src="scripts/linenumber.js"> </script>
+</body>
+</html>

@@ -1,0 +1,27 @@
+.dashboard-icons {
+    width: 20px;
+    height: 20px;
+    margin: 10px;
+    border-radius: 50px;
+}
+
+.button-icons {
+    width: 20px;
+    height: 20px;
+    margin: 10px;
+}
+
+.remove {
+    width: 20px;
+    height: 20px;
+}
+
+.profile {
+    width: 20px;
+    height: 20px;
+    margin: 10px;
+}
+
+.css-17fpwt7-MuiGrid-root {
+    display: flex;
+}

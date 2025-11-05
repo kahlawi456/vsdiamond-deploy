@@ -1,0 +1,58 @@
+.MuiTableRow-root:not(:last-child) {
+  border-bottom: 5px solid transparent;
+}
+
+.input-container {
+  position: relative;
+  display: inline-block;
+  align-items: center;
+  background-color: aqua;
+}
+
+.input {
+  width: 20px;
+  height: 20px;
+  border-radius: 100px;
+  border: none;
+  outline: none;
+  padding: 18px;
+  background-color: #2e2d2d;
+  cursor: pointer;
+  transition: all .5s ease-in-out;
+}
+
+.input::placeholder {
+  color: transparent;
+}
+
+.input:focus::placeholder {
+  color: rgb(131, 128, 128);
+}
+
+.input:focus ,.input:not(:placeholder-shown){
+  background-color: #FEFEFE;
+  border: 1px solid #C5A572;
+  width: 150px;
+  cursor: text;
+  border-radius: 50px;
+  padding: 18px 16px 18px 60px;
+}
+
+
+.icons {
+  position: absolute;
+  left: 0;
+  height: 56px;
+  width: 56px;
+  background-color: #d9a3a3;
+  border-radius: 99px;
+  z-index: -999;
+  fill: rgb(91, 107, 255);
+  border: 1px solid #C5A572;
+}
+
+.input:focus + .icon,.input:not(:placeholder-shown) + .icon + .small{
+  z-index: -1;
+  background-color: transparent;
+  border: none;
+}

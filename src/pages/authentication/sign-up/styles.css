@@ -1,0 +1,60 @@
+.logos {
+    width: 58px;
+    height: 56px;
+    margin: 10px 10px;
+}
+
+.back {
+    width: 40px;
+    height: 40px;
+    margin: 10px 10px;
+}
+
+.back-text {
+    width: 20px;
+    height: 20px;
+    justify-content: center;
+    /* border: 1px solid black; */
+}
+
+.hovered-text {
+    width: 20px;
+    height: 20px;
+    justify-content: center;
+    /* border: 1px solid black; */
+}
+
+.link {
+    text-decoration: none;
+    color: #C5A572;
+}
+
+.link:hover {
+    text-decoration: underline;
+    color: #2C251E;
+}
+
+.button {
+    text-decoration: none;
+    color: #FEFEFE;
+    font-weight: 100;
+}
+
+.forgot {
+    color: #2C251E;
+    text-decoration: none;
+}
+
+.forgots {
+    color: #2C251E;
+    text-decoration: none;
+}
+
+.forgots:hover {
+    color: #C5A572;
+    text-decoration: underline;
+}
+
+.forgots:hover ~ .forgot {
+    text-decoration: underline;
+}
